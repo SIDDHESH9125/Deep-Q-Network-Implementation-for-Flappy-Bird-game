@@ -21,7 +21,7 @@ else:
     device="cpu"
 
 RUNS_DIR="runs"
-os.makedirs(RUNS_DIR)
+os.makedirs(RUNS_DIR , exist_ok = True)
 
 class Agent():
     def __init__(self, param_set):
@@ -29,7 +29,7 @@ class Agent():
 
        with open("params.yaml","r") as f :
            all_params_set = yaml.safe_load(f)
-           params = all_params_set([param_set])
+           params = all_params_set[param_set]
 
        self.alpha = params["alpha"]
        self.gamma = params["gamma"]
@@ -56,7 +56,7 @@ class Agent():
         num_states=env.observation_space.shape[0]  #input dimensiuons
         action_states=env.action_space.n #output dimensions
 
-        policy_dqn=DQN(num_states,action_states).to(device)
+        policy_dqn=DQN(num_states , action_states).to(device)
 
         if is_training:
             memory=Replaymemory(self.replay_memory_size)
@@ -86,11 +86,13 @@ class Agent():
             terminated = False
 
             while not terminated:
+
+                #epsilon - greedy policy
                 if is_training and random.random() < epsilon:
                     action = env.action_space.sample()  #explore
                     action = torch.tensor(action , dtype=torch.long , device=device)
                 else:
-                    with torch.no_grad:
+                    with torch.no_grad():
                         action=policy_dqn(state.unsqueeze(dim=0)).squeeze().argmax()  #expolit  
 
                #take action
@@ -133,6 +135,7 @@ class Agent():
                     target_dqn.load_state_dict(policy_dqn.state_dict())    
                     steps= 0
 
+    # Training of NN
     def optimize(self, mini_batch ,policy_dqn , target_dqn):
 
         #get batch of experiences
@@ -145,12 +148,12 @@ class Agent():
         terminations = torch.tensor(terminations).float().to(device)
 
         # calc target Q values - if terminations = true => zero
-        with torch.no_grad:
+        with torch.no_grad():
             target_q = rewards + (1- terminations) * self.gamma * target_dqn(next_states).max(dim=1)[0]
 
 
         # calc y pred i.e curr Q val
-        curr_q = policy_dqn(states).gather(dim=1 , index = actions.unsqueeze(dim=1).squeeze())
+        curr_q = policy_dqn(states).gather(dim=1 , index = actions.long().unsqueeze(1)).squeeze(1)
 
         #compute loss
         loss = self.loss_fn(curr_q , target_q)
@@ -161,7 +164,7 @@ class Agent():
         loss.backward()
         self.optimizer.step()
 
-if __name__ == "main" :
+if __name__ == "__main__" :
     parser = argparse.ArgumentParser(description= 'Train or test model')
     parser.add_argument('hyperparameters' , help='')
     parser.add_argument('--train' , help= 'Training Mode' ,action= 'store_true')

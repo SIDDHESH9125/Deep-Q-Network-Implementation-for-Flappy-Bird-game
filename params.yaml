@@ -2,7 +2,7 @@ flappybirdv0:
   env_id: FlappyBird-v0
   epsilon_init: 1
   epsilon_min: 0.05
-  epsilon_decay: 0.9995
+  epsilon_decay: 0.9999
   replay_memory_size: 20000
   mini_batch_size: 32
   network_sync_rate: 10 #after how many times to copy policy dqn in target dqn
